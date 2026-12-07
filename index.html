@@ -1483,5 +1483,97 @@ if(ux) ux.addEventListener("click",function(){ document.getElementById("apUnlock
  
 })();
 </script>
+
+<style id="kc-prefs-style">
+#kcPrefPlaces{max-width:700px;margin:24px auto;padding:0 16px}
+.kc-pp-box{background:rgba(47,163,124,.08);border:1.5px solid rgba(14,59,54,.3);border-radius:18px;padding:24px}
+.kc-pp-box h2{margin:0 0 8px;font-size:1.3rem}
+.kc-pp-sub{margin:0 0 16px;opacity:.85;line-height:1.5}
+.kc-pp-control{background:#fff;border:1.5px solid rgba(14,59,54,.22);border-radius:14px;padding:16px;margin-bottom:16px;color:#22332d}
+.kc-pp-control label{display:flex;gap:8px;align-items:flex-start;font-weight:700;line-height:1.45;margin-bottom:8px;cursor:pointer}
+.kc-pp-opts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.kc-pp-opts label{border:1.5px solid rgba(14,59,54,.3);border-radius:999px;padding:8px 12px;margin:0}
+.kc-sug{background:#fff;border:1.5px solid rgba(14,59,54,.22);border-radius:14px;padding:16px;margin:12px 0;color:#22332d}
+.kc-sug h3{margin:0 0 4px;font-size:1.05rem}
+.kc-sug p{margin:0 0 8px;color:#43554E;line-height:1.5}
+.kc-icons{display:flex;gap:8px;flex-wrap:wrap}
+.kc-icon{font-size:.85rem;font-weight:800;border-radius:999px;padding:4px 8px;background:rgba(127,127,127,.14);opacity:.5}
+.kc-icon.match{opacity:1;background:#DFF3EA;border:1.5px solid #2FA37C;color:#0E3B36}
+.kc-clips{margin-top:24px;border-top:1.5px solid rgba(14,59,54,.25);padding-top:16px}
+.kc-clip-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.kc-clip-row input[type="text"]{flex:1 1 200px;font:inherit;padding:12px;border-radius:12px;border:1.5px solid rgba(14,59,54,.3);background:#fff;color:#22332d;min-height:48px;box-sizing:border-box}
+.kc-clip-save{font:inherit;font-weight:800;cursor:pointer;min-height:48px;border-radius:999px;border:1.5px solid #0E3B36;background:#0E3B36;color:#fff;padding:8px 16px}
+.kc-clip-strip{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.kc-clip{background:#fff;border:1.5px solid rgba(14,59,54,.22);border-radius:12px;padding:12px;max-width:220px;color:#22332d}
+.kc-clip img{width:100%;height:96px;object-fit:cover;border-radius:8px;margin-bottom:8px}
+</style>
+<script id="kc-prefs-script">
+(function(){
+"use strict";
+var PKEY="kincircle.prefs.v1", CKEY="kincircle.clips.v1";
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function loadPrefs(){try{var v=JSON.parse(localStorage.getItem(PKEY)||"null");if(v&&typeof v==="object")return{optIn:!!v.optIn,quiet:!!v.quiet,kidFriendly:!!v.kidFriendly,shortWalk:!!v.shortWalk,clipsOptIn:!!v.clipsOptIn};}catch(e){}return{optIn:false,quiet:false,kidFriendly:false,shortWalk:false,clipsOptIn:false};}
+function savePrefs(p){try{localStorage.setItem(PKEY,JSON.stringify(p));}catch(e){}}
+function loadClips(){try{var v=JSON.parse(localStorage.getItem(CKEY)||"null");if(v&&v.date===today()&&Array.isArray(v.entries))return v;}catch(e){}return{date:today(),entries:[]};}
+function saveClips(c){try{localStorage.setItem(CKEY,JSON.stringify(c));}catch(e){}}
+var SUGS=[
+ {name:"The library garden bench",desc:"A calm spot for a sit-down and a chat after dinner.",quiet:true,kidFriendly:true,shortWalk:true},
+ {name:"The community hall play morning",desc:"Room to play, with seating for grown-ups nearby.",quiet:false,kidFriendly:true,shortWalk:true},
+ {name:"The riverside picnic tables",desc:"Open space for a family picnic and a gentle stroll.",quiet:true,kidFriendly:true,shortWalk:false},
+ {name:"The quiet reading room",desc:"A peaceful indoor hour, best for one-to-one time.",quiet:true,kidFriendly:false,shortWalk:true}
+];
+var ICONS=[["quiet","\uD83C\uDF19 Quiet"],["kidFriendly","\uD83D\uDC76 Kid-friendly"],["shortWalk","\uD83D\uDC63 Short walk"]];
+var anchor=document.getElementById("ba-arrivals");
+var sec=document.createElement("section"); sec.id="kcPrefPlaces";
+sec.innerHTML='<div class="kc-pp-box"><h2>\uD83E\uDDED Place suggestions for the evening digest</h2>'
++'<p class="kc-pp-sub">Sample suggestions for the digest, each carrying simple preference icons. Preferences are <b>opt-in only</b>: nothing is set, saved, or used until you turn this on yourself, and your choices stay only on this device. This is about what a place is like \u2014 it involves no one\u2019s whereabouts and nothing about anyone is shared.</p>'
++'<div class="kc-pp-control"><label><input type="checkbox" id="kcPrefOptIn"> Set my place preferences (opt-in, only on this device)</label>'
++'<p style="margin:0;font-size:.9rem;opacity:.75">Off by default. Turn it on only if you want suggestions to highlight the things you care about.</p>'
++'<div class="kc-pp-opts" id="kcPrefOpts">'
++'<label><input type="checkbox" id="kcPrefQuiet"> \uD83C\uDF19 Quiet</label>'
++'<label><input type="checkbox" id="kcPrefKid"> \uD83D\uDC76 Kid-friendly</label>'
++'<label><input type="checkbox" id="kcPrefWalk"> \uD83D\uDC63 Short walk</label>'
++'</div></div>'
++'<div id="kcSugList"></div>'
++'<div class="kc-clips"><h2 style="font-size:1.15rem">\uD83C\uDFAC Day in clips \u2014 today\u2019s strip</h2>'
++'<p class="kc-pp-sub">An <b>opt-in</b> strip for the evening digest, <b>off by default</b>. Only members who choose to join it add anything. If you join, you can add one line \u2014 and, if you like, one photo \u2014 for today, and it appears here as a simple strip. Kept only on this device. No counts, no comparisons, nothing to keep up with.</p>'
++'<div class="kc-pp-control"><label><input type="checkbox" id="kcClipsOptIn"> Join today\u2019s day in clips (opt-in)</label>'
++'<div id="kcClipForm" hidden><div class="kc-clip-row"><input type="text" id="kcClipText" maxlength="120" placeholder="One line about today\u2026" autocomplete="off"><button type="button" class="kc-clip-save" id="kcClipSave">Add to today\u2019s strip</button></div>'
++'<p style="margin:8px 0 0;font-size:.9rem"><label style="display:inline;font-weight:700">Optional photo: <input type="file" id="kcClipPhoto" accept="image/*"></label></p></div>'
++'<div class="kc-clip-strip" id="kcClipStrip"></div></div></div>'
++'</div>';
+if(anchor&&anchor.parentNode)anchor.parentNode.insertBefore(sec,anchor.nextSibling);else{document.body.appendChild(sec);}
+var pendingPhoto="";
+var photoIn=document.getElementById("kcClipPhoto");
+if(photoIn)photoIn.addEventListener("change",function(){var f=photoIn.files&&photoIn.files[0];if(!f)return;var img=new Image();var url=URL.createObjectURL(f);img.onload=function(){try{var c=document.createElement("canvas");var sc=Math.min(1,320/Math.max(img.width,img.height));c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext("2d").drawImage(img,0,0,c.width,c.height);pendingPhoto=c.toDataURL("image/jpeg",.72);}catch(e){pendingPhoto="";}URL.revokeObjectURL(url);};img.src=url;});
+function render(){
+  var p=loadPrefs();
+  document.getElementById("kcPrefOptIn").checked=p.optIn;
+  document.getElementById("kcPrefQuiet").checked=p.quiet;
+  document.getElementById("kcPrefKid").checked=p.kidFriendly;
+  document.getElementById("kcPrefWalk").checked=p.shortWalk;
+  ["kcPrefQuiet","kcPrefKid","kcPrefWalk"].forEach(function(id){document.getElementById(id).disabled=!p.optIn;});
+  document.getElementById("kcSugList").innerHTML=SUGS.map(function(s){
+    var icons=ICONS.map(function(pair){var has=!!s[pair[0]];var mine=p.optIn&&p[pair[0]];var cls=(has&&mine)?"kc-icon match":"kc-icon";var label=pair[1]+(has?"":" \u2014 not this place");return '<span class="'+cls+'">'+esc(label)+'</span>';}).join("");
+    return '<div class="kc-sug"><h3>'+esc(s.name)+'</h3><p>'+esc(s.desc)+'</p><div class="kc-icons">'+icons+'</div>'+(p.optIn?'<p style="margin:8px 0 0;font-size:.88rem;font-weight:700;color:#0E3B36">Highlighted icons match the preferences you set for yourself.</p>':'')+'</div>';
+  }).join("");
+  document.getElementById("kcClipsOptIn").checked=p.clipsOptIn;
+  document.getElementById("kcClipForm").hidden=!p.clipsOptIn;
+  var clips=loadClips();
+  document.getElementById("kcClipStrip").innerHTML=p.clipsOptIn?(clips.entries.length?clips.entries.map(function(e){return '<div class="kc-clip">'+(e.photo?'<img src="'+esc(e.photo)+'" alt="Today\u2019s clip photo">':'')+esc(e.text)+'</div>';}).join(""):'<p style="margin:0;opacity:.75">No clips yet today \u2014 add the first line above.</p>'):"";
+}
+function bind(id,fn){document.getElementById(id).addEventListener("change",function(){var p=loadPrefs();fn(p);savePrefs(p);render();});}
+bind("kcPrefOptIn",function(p){p.optIn=document.getElementById("kcPrefOptIn").checked;});
+bind("kcPrefQuiet",function(p){p.quiet=document.getElementById("kcPrefQuiet").checked;});
+bind("kcPrefKid",function(p){p.kidFriendly=document.getElementById("kcPrefKid").checked;});
+bind("kcPrefWalk",function(p){p.shortWalk=document.getElementById("kcPrefWalk").checked;});
+bind("kcClipsOptIn",function(p){p.clipsOptIn=document.getElementById("kcClipsOptIn").checked;});
+document.getElementById("kcClipSave").addEventListener("click",function(){var p=loadPrefs();if(!p.clipsOptIn)return;var txt=document.getElementById("kcClipText").value.trim();if(!txt&&!pendingPhoto)return;var c=loadClips();c.entries.push({text:txt||"A photo from today",photo:pendingPhoto});saveClips(c);pendingPhoto="";document.getElementById("kcClipText").value="";if(photoIn)photoIn.value="";render();});
+render();
+window.__kcPrefsClips={prefsKey:PKEY,clipsKey:CKEY,loadPrefs:loadPrefs,loadClips:loadClips,suggestions:SUGS,render:render};
+})();
+</script>
+
 </body>
 </html>
